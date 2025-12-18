@@ -8,14 +8,88 @@
     height: 50px;
     text-align: center;
     line-height: 300%;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
 }
 
-.jogador {
+.caveira {
+    background-image: url(../images/caveira.png);
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    z-index: 10;
+}
+
+/* Base para posicionamento do pseudo-elemento */
+.jogador,
+.jogador-baixo,
+.jogador-esquerda,
+.jogador-direita {
+    position: relative;
+    background-image: none !important;
+    /* Remove background antigo se houver conflito */
+}
+
+/* Pseudo-elemento compartilhado com a imagem original */
+.jogador::after,
+.jogador-baixo::after,
+.jogador-esquerda::after,
+.jogador-direita::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
     background-image: url(../images/sapo.png);
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
 }
 
-.azul {
-    background-color: blue;
+/* Rotações específicas */
+.jogador::after {
+    transform: rotate(0deg);
+}
+
+.jogador-baixo::after {
+    transform: rotate(180deg);
+}
+
+.jogador-esquerda::after {
+    transform: rotate(-90deg);
+}
+
+.jogador-direita::after {
+    transform: rotate(90deg);
+}
+
+.carro {
+    background-image: url(../images/carro.png);
+}
+
+.carro2 {
+    background-image: url(../images/carro2.png);
+}
+
+.caminhao-frente {
+    background-image: url(../images/caminhao.png);
+    background-size: 200% 100%;
+    background-position: left;
+}
+
+.caminhao-tras {
+    background-image: url(../images/caminhao.png);
+    background-size: 200% 100%;
+    background-position: right;
+}
+
+.trator {
+    background-image: url(../images/trator.png);
+}
+
+.asfalto {
+    background-color: black;
     border: 1px solid transparent;
     color: white;
 }
