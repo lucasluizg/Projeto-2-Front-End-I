@@ -2,21 +2,49 @@
 const gridSizeX = 10;
 const gridSizeY = 10;
 
-var posicaoX = 9;
-var posicaoY = 4;
-
-var vidas = 3;
-
 var asfalto = [5, 6, 7, 8];
 var carros = [2, 4, 6, 8];
+var rio = [1, 2, 3];
 var direcao = [1, -1, 1, -1];
 var bloqueado = false;
+
+// Controle de tempo para requestAnimationFrame
+var lastTime = 0;
+var dropCounter = 0;
+var dropInterval = 1000; // 1 segundo
+
+// Controle de Troncos
+var troncos = [
+    [1, 2, 5, 6], // Linha Rio 0 (Rápidos)
+    [], // Linha Rio 1 (Vazia - Agora ocupada por tartarugas)
+    [1, 2, 5, 6]  // Linha Rio 2 (Pares para troncos duplos)
+];
+// Controle de Tartarugas (Linha do Meio - Rio[1])
+var tartarugas = [
+    { y: 1, type: 'safe' }, { y: 2, type: 'safe' }, { y: 3, type: 'safe' }, // Grupo 1 (Safe)
+    { y: 6, type: 'diving' }, { y: 7, type: 'diving' }, { y: 8, type: 'diving' } // Grupo 2 (Diving)
+];
+
+var logTime = 0;
+var logCounter = 0;
+var logInterval = 500; // 0.5s para troncos
+
+var turtleCounter = 0;
+var turtleInterval = 400; // 0.4s para tartarugas (mais rápido)
+
+var fastLogCounter = 0;
+var fastLogInterval = 333; // ~0.33s (1.5x mais rápido que 0.5s)
+
+// Controle de Mergulho
+var diveTimer = 0;
+var diveInterval = 2000; // 2 segundos
+var isSubmerged = false;
 
 
 function setDefaults() {
     posicaoX = 9;
     posicaoY = 4;
-    vidas = 3;
+    vidas = 5;
 }
 
 // Registro de eventos:
@@ -51,6 +79,9 @@ function respawn() {
     if (caveira) {
         caveira.classList.remove("caveira");
     }
+
+    // Limpa troncos antigos (para redesenho após reset) e redesenha padrão
+    // Na verdade, troncos continuam seu ciclo, apenas o jogador reseta.
 
     // Reseta posição
     posicaoX = 9;
@@ -136,7 +167,26 @@ function processaTecla(event) {
                     novaPosicao.classList.add("jogador-baixo");
                     posicaoX += 1;
                 }
-            } else {
+            }
+            else if (novaPosicao.classList.contains("rio")) {
+                // Verifica se tem tronco ou tartaruga
+                let segura = novaPosicao.classList.contains("tronco") ||
+                    novaPosicao.classList.contains("tronco-esq") ||
+                    novaPosicao.classList.contains("tronco-dir") ||
+                    novaPosicao.classList.contains("tartaruga");
+
+                if (segura) {
+                    atual.classList.remove(...classesSapo);
+                    novaPosicao.classList.add("jogador-baixo");
+                    posicaoX += 1;
+                } else {
+                    atual.classList.remove(...classesSapo);
+                    spawnCaveira(posicaoX + 1, posicaoY);
+                    posicaoX += 1;
+                    removeVida();
+                }
+            }
+            else {
                 atual.classList.remove(...classesSapo);
                 novaPosicao.classList.add("jogador-baixo");
                 posicaoX += 1;
@@ -164,7 +214,25 @@ function processaTecla(event) {
                     novaPosicao.classList.add("jogador-direita");
                     posicaoY += 1;
                 }
-            } else {
+            }
+            else if (novaPosicao.classList.contains("rio")) {
+                let segura = novaPosicao.classList.contains("tronco") ||
+                    novaPosicao.classList.contains("tronco-esq") ||
+                    novaPosicao.classList.contains("tronco-dir") ||
+                    novaPosicao.classList.contains("tartaruga");
+
+                if (segura) {
+                    atual.classList.remove(...classesSapo);
+                    novaPosicao.classList.add("jogador-direita");
+                    posicaoY += 1;
+                } else {
+                    atual.classList.remove(...classesSapo);
+                    spawnCaveira(posicaoX, posicaoY + 1);
+                    posicaoY += 1;
+                    removeVida();
+                }
+            }
+            else {
                 atual.classList.remove(...classesSapo);
                 novaPosicao.classList.add("jogador-direita");
                 posicaoY += 1;
@@ -192,7 +260,25 @@ function processaTecla(event) {
                     novaPosicao.classList.add("jogador");
                     posicaoX -= 1;
                 }
-            } else {
+            }
+            else if (novaPosicao.classList.contains("rio")) {
+                let segura = novaPosicao.classList.contains("tronco") ||
+                    novaPosicao.classList.contains("tronco-esq") ||
+                    novaPosicao.classList.contains("tronco-dir") ||
+                    novaPosicao.classList.contains("tartaruga");
+
+                if (segura) {
+                    atual.classList.remove(...classesSapo);
+                    novaPosicao.classList.add("jogador");
+                    posicaoX -= 1;
+                } else {
+                    atual.classList.remove(...classesSapo);
+                    spawnCaveira(posicaoX - 1, posicaoY);
+                    posicaoX -= 1;
+                    removeVida();
+                }
+            }
+            else {
                 atual.classList.remove(...classesSapo);
                 novaPosicao.classList.add("jogador");
                 posicaoX -= 1;
@@ -219,7 +305,25 @@ function processaTecla(event) {
                     novaPosicao.classList.add("jogador-esquerda");
                     posicaoY -= 1;
                 }
-            } else {
+            }
+            else if (novaPosicao.classList.contains("rio")) {
+                let segura = novaPosicao.classList.contains("tronco") ||
+                    novaPosicao.classList.contains("tronco-esq") ||
+                    novaPosicao.classList.contains("tronco-dir") ||
+                    novaPosicao.classList.contains("tartaruga");
+
+                if (segura) {
+                    atual.classList.remove(...classesSapo);
+                    novaPosicao.classList.add("jogador-esquerda");
+                    posicaoY -= 1;
+                } else {
+                    atual.classList.remove(...classesSapo);
+                    spawnCaveira(posicaoX, posicaoY - 1);
+                    posicaoY -= 1;
+                    removeVida();
+                }
+            }
+            else {
                 atual.classList.remove(...classesSapo);
                 novaPosicao.classList.add("jogador-esquerda");
                 posicaoY -= 1;
@@ -240,13 +344,62 @@ function inicializaJogo() {
 
     setDefaults();
     criaGrid();
-    setInterval(movimentaCarros, 1000);
+    criarAsfalto();
+    criarRio();
+    gerenciarRio('all'); // Desenha troncos e tartarugas iniciais sem mover
 
     // Criar jogador.
     let jogador = document.querySelector("#bloco" + posicaoX + posicaoY);
     jogador.classList.add("jogador");
 
-    // Criar asfalto.
+    atualizaVidas();
+
+    // Inicia o loop do jogo
+    requestAnimationFrame(update);
+}
+
+function update(time = 0) {
+    const deltaTime = time - lastTime;
+    lastTime = time;
+
+    dropCounter += deltaTime;
+
+    if (dropCounter > dropInterval) {
+        movimentaCarros();
+        dropCounter = 0;
+    }
+
+    logCounter += deltaTime;
+
+    // Controle do mergulho
+    diveTimer += deltaTime;
+    if (diveTimer > diveInterval) {
+        isSubmerged = !isSubmerged;
+        diveTimer = 0;
+    }
+
+    if (logCounter > logInterval) {
+        gerenciarRio('troncos');
+        logCounter = 0;
+    }
+
+    turtleCounter += deltaTime;
+    if (turtleCounter > turtleInterval) {
+        gerenciarRio('tartarugas');
+        turtleCounter = 0;
+    }
+
+    fastLogCounter += deltaTime;
+    if (fastLogCounter > fastLogInterval) {
+        gerenciarRio('fastLogs');
+        fastLogCounter = 0;
+    }
+
+    requestAnimationFrame(update);
+}
+
+// Cria o asfalto.
+function criarAsfalto() {
     asfalto.forEach((faixa, cont_faixa) => {
         for (let i = 0; i < gridSizeX; i++) {
             let elem = document.querySelector("#bloco" + faixa + i);
@@ -275,8 +428,150 @@ function inicializaJogo() {
         }
     });
 
-    atualizaVidas();
 }
+
+// Cria o rio.
+function criarRio() {
+    rio.forEach((faixa) => {
+        for (let i = 0; i < gridSizeX; i++) {
+            let elem = document.querySelector("#bloco" + faixa + i);
+            elem.classList.remove("cinza");
+            elem.classList.add("rio");
+        }
+    });
+}
+
+// Movimenta e desenha os troncos E tartarugas
+function gerenciarRio(modo = 'all') {
+    rio.forEach((faixa, index) => {
+        // Determina se deve processar esta faixa específica
+        let deveProcessar = (modo === 'all') ||
+            (modo === 'troncos' && index === 2) ||
+            (modo === 'tartarugas' && index === 1) ||
+            (modo === 'fastLogs' && index === 0);
+
+        if (!deveProcessar) return;
+
+        // --- 1. LIMPEZA ---
+        if (index === 0 || index === 2) { // TRONCOS
+            troncos[index].forEach(posY => {
+                let bloco = document.querySelector("#bloco" + faixa + posY);
+                if (bloco) bloco.classList.remove("tronco", "tronco-esq", "tronco-dir");
+            });
+        } else if (index === 1) { // TARTARUGAS
+            for (let y = 0; y < gridSizeY; y++) {
+                let bloco = document.querySelector("#bloco" + faixa + y);
+                if (bloco) bloco.classList.remove("tartaruga");
+            }
+        }
+
+        // --- 2. MOVIMENTO E LÓGICA ---
+        if (modo !== 'all') {
+            // == TRONCOS (Index 0 e 2) ==
+            if (index === 0 || index === 2) {
+                let sapoNoTroncoIndex = troncos[index].indexOf(posicaoY);
+                let sapoNestaFaixa = (posicaoX === faixa);
+
+                troncos[index] = troncos[index].map(y => {
+                    let novoY = y - 1;
+                    if (novoY < 0) novoY = gridSizeY - 1;
+                    return novoY;
+                });
+
+                if (sapoNestaFaixa && sapoNoTroncoIndex !== -1) {
+                    moverSapoComRio(posicaoX, posicaoY);
+                }
+            }
+
+            // == TARTARUGAS (Index 1) ==
+            if (index === 1) {
+                let sapoNestaFaixa = (posicaoX === faixa);
+                let sapoEmTartaruga = tartarugas.find(t => t.y === posicaoY);
+
+                tartarugas.forEach(t => {
+                    t.y -= 1;
+                    if (t.y < 0) t.y = gridSizeY - 1;
+                });
+
+                if (sapoNestaFaixa && sapoEmTartaruga) {
+                    moverSapoComRio(posicaoX, posicaoY);
+                }
+            }
+        }
+
+        // --- 3. RENDERIZAÇÃO ---
+        if (index === 0 || index === 2) {
+            troncos[index].forEach(posY => {
+                let bloco = document.querySelector("#bloco" + faixa + posY);
+                let temDir = troncos[index].includes((posY + 1) % gridSizeY);
+                let temEsq = troncos[index].includes((posY - 1 + gridSizeY) % gridSizeY);
+
+                if (temDir && !temEsq) {
+                    bloco.classList.add("tronco-esq");
+                } else if (temEsq && !temDir) {
+                    bloco.classList.add("tronco-dir");
+                } else {
+                    bloco.classList.add("tronco");
+                }
+            });
+        }
+
+        if (index === 1) {
+            tartarugas.forEach(t => {
+                let visible = true;
+                if (t.type === 'diving' && isSubmerged) visible = false;
+
+                if (visible) {
+                    let bloco = document.querySelector("#bloco" + faixa + t.y);
+                    if (bloco) bloco.classList.add("tartaruga");
+                }
+            });
+        }
+    });
+
+    // --- 4. SEGURANÇA GERAL PÓS-MOVIMENTO ---
+    if (!bloqueado && modo !== 'all') {
+        let blocoSapo = document.querySelector("#bloco" + posicaoX + posicaoY);
+        let safe = blocoSapo.classList.contains("tronco") ||
+            blocoSapo.classList.contains("tronco-esq") ||
+            blocoSapo.classList.contains("tronco-dir") ||
+            blocoSapo.classList.contains("tartaruga");
+
+        if (blocoSapo.classList.contains("rio") && !safe) {
+            const classesSapo = ["jogador", "jogador-baixo", "jogador-esquerda", "jogador-direita"];
+            blocoSapo.classList.remove(...classesSapo);
+
+            let skullX = posicaoX - 1;
+            if (skullX < 0) skullX = posicaoX + 1;
+            let blocoCaveira = document.querySelector("#bloco" + skullX + posicaoY);
+            if (blocoCaveira) blocoCaveira.classList.add("caveira");
+
+            removeVida();
+        }
+    }
+}
+
+// Helper para mover o sapo junto com o fluxo do rio
+function moverSapoComRio(x, y) {
+    let blocoAntigoSapo = document.querySelector("#bloco" + x + y);
+    const classesSapo = ["jogador", "jogador-baixo", "jogador-esquerda", "jogador-direita"];
+    let classeAtual = "";
+    classesSapo.forEach(cls => {
+        if (blocoAntigoSapo.classList.contains(cls)) classeAtual = cls;
+    });
+    blocoAntigoSapo.classList.remove(...classesSapo);
+
+    posicaoY -= 1; // Acompanha movimento para a esquerda
+
+    if (posicaoY < 0) {
+        removeVida();
+        return;
+    }
+
+    let blocoNovoSapo = document.querySelector("#bloco" + posicaoX + posicaoY);
+    if (classeAtual) blocoNovoSapo.classList.add(classeAtual);
+}
+
 
 function recarregaPagina() {
     // Verifica se veio do login (sessionStorage é limpo ao recarregar)
@@ -370,5 +665,4 @@ function movimentaCarros() {
             removeVida();
         }
     }
-
 }

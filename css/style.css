@@ -20,14 +20,53 @@
     z-index: 10;
 }
 
+.tronco {
+    background-image: url(../images/tronco.png);
+    background-size: 100% 100%;
+}
+
+.tartaruga {
+    background-image: url(../images/tartaruga.png);
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+}
+
+.tronco-esq {
+    background-image: url(../images/tronco.png) !important;
+    background-size: 200% 100% !important;
+    background-position: 0% 0% !important;
+    background-repeat: no-repeat !important;
+    border-right: none !important;
+    width: 51px !important;
+}
+
+.tronco-dir {
+    background-image: url(../images/tronco.png) !important;
+    background-size: 200% 100% !important;
+    background-position: 100% 0% !important;
+    background-repeat: no-repeat !important;
+    border-left: none !important;
+    width: 51px !important;
+}
+
+.rio {
+    background-color: blue;
+    border: 1px solid blue;
+    width: 50px;
+    height: 50px;
+    text-align: center;
+    line-height: 300%;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+}
+
 /* Base para posicionamento do pseudo-elemento */
 .jogador,
 .jogador-baixo,
 .jogador-esquerda,
 .jogador-direita {
     position: relative;
-    background-image: none !important;
-    /* Remove background antigo se houver conflito */
+    /* background-image: none !important; REMOVIDO PARA MOSTRAR O TRONCO */
 }
 
 /* Pseudo-elemento compartilhado com a imagem original */
