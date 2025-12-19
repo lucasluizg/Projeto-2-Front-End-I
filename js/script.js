@@ -1,17 +1,18 @@
-// Variáveis globais
-const gridSizeX = 10;
-const gridSizeY = 10;
+const tamanhoGradeX = 10;
+const tamanhoGradeY = 10;
 
 var asfalto = [5, 6, 7, 8];
 var carros = [2, 4, 6, 8];
 var rio = [1, 2, 3];
 var direcao = [1, -1, 1, -1];
 var bloqueado = false;
+var vitoriaNasFolhas = [2, 5, 8]; // Posições 3, 6 e 9 (índices 2, 5, 8)
+var folhasOcupadas = []; // Rastreia quais folhas já foram preenchidas
 
 // Controle de tempo para requestAnimationFrame
-var lastTime = 0;
-var dropCounter = 0;
-var dropInterval = 1000; // 1 segundo
+var ultimoTempo = 0;
+var contadorCronometro = 0;
+var intervaloMovimento = 1000; // 1 segundo
 
 // Controle de Troncos
 var troncos = [
@@ -21,27 +22,27 @@ var troncos = [
 ];
 // Controle de Tartarugas (Linha do Meio - Rio[1])
 var tartarugas = [
-    { y: 1, type: 'safe' }, { y: 2, type: 'safe' }, { y: 3, type: 'safe' }, // Grupo 1 (Safe)
-    { y: 6, type: 'diving' }, { y: 7, type: 'diving' }, { y: 8, type: 'diving' } // Grupo 2 (Diving)
+    { y: 1, tipo: 'segura' }, { y: 2, tipo: 'segura' }, { y: 3, tipo: 'segura' }, // Grupo 1 (Safe)
+    { y: 6, tipo: 'mergulho' }, { y: 7, tipo: 'mergulho' }, { y: 8, tipo: 'mergulho' } // Grupo 2 (Diving)
 ];
 
-var logTime = 0;
-var logCounter = 0;
-var logInterval = 500; // 0.5s para troncos
+var tempoTroncos = 0;
+var contadorTroncos = 0;
+var intervaloTroncos = 500; // 0.5s para troncos
 
-var turtleCounter = 0;
-var turtleInterval = 400; // 0.4s para tartarugas (mais rápido)
+var contadorTartarugas = 0;
+var intervaloTartarugas = 400; // 0.4s para tartarugas (mais rápido)
 
-var fastLogCounter = 0;
-var fastLogInterval = 333; // ~0.33s (1.5x mais rápido que 0.5s)
+var contadorTroncosRapidos = 0;
+var intervaloTroncosRapidos = 333; // ~0.33s (1.5x mais rápido que 0.5s)
 
 // Controle de Mergulho
-var diveTimer = 0;
-var diveInterval = 2000; // 2 segundos
-var isSubmerged = false;
+var temporizadorMergulho = 0;
+var intervaloMergulho = 2000; // 2 segundos
+var estaSubmerso = false;
 
 
-function setDefaults() {
+function configurarPadroes() {
     posicaoX = 9;
     posicaoY = 4;
     vidas = 5;
@@ -64,16 +65,15 @@ function removeVida() {
         setTimeout(() => {
             let ambiente = document.querySelector(".ambiente");
             ambiente.innerHTML = "";
-            alert("Game Over");
-            window.location.href = "index.html";
+            mostrarMensagem("Você perdeu!", "derrota");
         }, 500);
     } else {
         // Respawn automático após 1 segundo
-        setTimeout(respawn, 1000);
+        setTimeout(renascer, 1000);
     }
 }
 
-function respawn() {
+function renascer() {
     // Limpa a caveira de qualquer lugar do grid
     let caveira = document.querySelector(".caveira");
     if (caveira) {
@@ -94,11 +94,11 @@ function respawn() {
     bloqueado = false;
 }
 
-function criaGrid() {
+function criarGrade() {
     let ambiente = document.querySelector(".ambiente");
 
-    for (let i = 0; i < gridSizeX; i++) {
-        for (let j = 0; j < gridSizeY; j++) {
+    for (let i = 0; i < tamanhoGradeX; i++) {
+        for (let j = 0; j < tamanhoGradeY; j++) {
             let div = document.createElement("div");
             div.classList.add("bloco");
             div.classList.add("cinza");
@@ -112,11 +112,11 @@ function criaGrid() {
                 div.classList.add("top");
             }
 
-            if (j == gridSizeY - 1) {
+            if (j == tamanhoGradeY - 1) {
                 div.classList.add("right");
             }
 
-            if (i == gridSizeX - 1) {
+            if (i == tamanhoGradeX - 1) {
                 div.classList.add("bottom");
             }
 
@@ -126,7 +126,7 @@ function criaGrid() {
 
 }
 
-function processaTecla(event) {
+function processaTecla(evento) {
     if (bloqueado) return;
 
     let atual = document.querySelector("#bloco" + posicaoX + posicaoY);
@@ -136,15 +136,15 @@ function processaTecla(event) {
     const classesSapo = ["jogador", "jogador-baixo", "jogador-esquerda", "jogador-direita"];
 
     // Função auxiliar para colocar a caveira na posição correta (offset)
-    function spawnCaveira(x, y) {
-        let skullX = x - 1;
-        if (skullX < 0) skullX = x + 1; // Se morrer no topo, aparece embaixo
-        let blocoCaveira = document.querySelector("#bloco" + skullX + y);
+    function criarCaveira(x, y) {
+        let caveiraX = x - 1;
+        if (caveiraX < 0) caveiraX = x + 1; // Se morrer no topo, aparece embaixo
+        let blocoCaveira = document.querySelector("#bloco" + caveiraX + y);
         if (blocoCaveira) blocoCaveira.classList.add("caveira");
     }
 
-    if (event.key == "ArrowDown") {
-        if (posicaoX < (gridSizeX - 1)) {
+    if (evento.key == "ArrowDown") {
+        if (posicaoX < (tamanhoGradeX - 1)) {
             let novaPosicao = document.querySelector("#bloco" + (posicaoX + 1) + posicaoY);
 
             if (novaPosicao.classList.contains("asfalto")) {
@@ -158,7 +158,7 @@ function processaTecla(event) {
                 if (temVeiculo) {
                     atual.classList.remove(...classesSapo);
                     // Não põe caveira no veículo, põe no offset
-                    spawnCaveira(posicaoX + 1, posicaoY);
+                    criarCaveira(posicaoX + 1, posicaoY);
 
                     posicaoX += 1; // Atualiza lógica para o bloco da morte (mas sem visual)
                     removeVida();
@@ -181,7 +181,7 @@ function processaTecla(event) {
                     posicaoX += 1;
                 } else {
                     atual.classList.remove(...classesSapo);
-                    spawnCaveira(posicaoX + 1, posicaoY);
+                    criarCaveira(posicaoX + 1, posicaoY);
                     posicaoX += 1;
                     removeVida();
                 }
@@ -194,8 +194,8 @@ function processaTecla(event) {
         }
     }
 
-    else if (event.key == "ArrowRight") {
-        if (posicaoY < (gridSizeY - 1)) {
+    else if (evento.key == "ArrowRight") {
+        if (posicaoY < (tamanhoGradeY - 1)) {
             let novaPosicao = document.querySelector("#bloco" + posicaoX + (posicaoY + 1));
             if (novaPosicao.classList.contains("asfalto")) {
                 let temVeiculo = novaPosicao.classList.contains("carro") ||
@@ -206,7 +206,7 @@ function processaTecla(event) {
                     novaPosicao.classList.contains("amarelo");
                 if (temVeiculo) {
                     atual.classList.remove(...classesSapo);
-                    spawnCaveira(posicaoX, posicaoY + 1);
+                    criarCaveira(posicaoX, posicaoY + 1);
                     posicaoY += 1;
                     removeVida();
                 } else {
@@ -227,7 +227,7 @@ function processaTecla(event) {
                     posicaoY += 1;
                 } else {
                     atual.classList.remove(...classesSapo);
-                    spawnCaveira(posicaoX, posicaoY + 1);
+                    criarCaveira(posicaoX, posicaoY + 1);
                     posicaoY += 1;
                     removeVida();
                 }
@@ -240,7 +240,7 @@ function processaTecla(event) {
         }
     }
 
-    else if (event.key == "ArrowUp") {
+    else if (evento.key == "ArrowUp") {
         if (posicaoX > 0) {
             let novaPosicao = document.querySelector("#bloco" + (posicaoX - 1) + posicaoY);
             if (novaPosicao.classList.contains("asfalto")) {
@@ -252,7 +252,7 @@ function processaTecla(event) {
                     novaPosicao.classList.contains("amarelo");
                 if (temVeiculo) {
                     atual.classList.remove(...classesSapo);
-                    spawnCaveira(posicaoX - 1, posicaoY);
+                    criarCaveira(posicaoX - 1, posicaoY);
                     posicaoX -= 1;
                     removeVida();
                 } else {
@@ -273,7 +273,7 @@ function processaTecla(event) {
                     posicaoX -= 1;
                 } else {
                     atual.classList.remove(...classesSapo);
-                    spawnCaveira(posicaoX - 1, posicaoY);
+                    criarCaveira(posicaoX - 1, posicaoY);
                     posicaoX -= 1;
                     removeVida();
                 }
@@ -282,11 +282,30 @@ function processaTecla(event) {
                 atual.classList.remove(...classesSapo);
                 novaPosicao.classList.add("jogador");
                 posicaoX -= 1;
+
+                // Verifica se chegou em uma folha (Posição de vitória)
+                if (posicaoX === 0) {
+                    if (novaPosicao.classList.contains("folha")) {
+                        ganhouJogo(novaPosicao, posicaoY);
+                    } else if (novaPosicao.classList.contains("folha-ocupada")) {
+                        // Se pular em folha já ocupada, morre
+                        atual.classList.remove(...classesSapo);
+                        let blocoCaveira = document.querySelector("#bloco" + (posicaoX + 1) + posicaoY);
+                        if (blocoCaveira) blocoCaveira.classList.add("caveira");
+                        removeVida();
+                    } else {
+                        // Se cair na grama da vitória, ele morre
+                        atual.classList.remove(...classesSapo);
+                        let blocoCaveira = document.querySelector("#bloco" + (posicaoX + 1) + posicaoY);
+                        if (blocoCaveira) blocoCaveira.classList.add("caveira");
+                        removeVida();
+                    }
+                }
             }
         }
     }
 
-    else if (event.key == "ArrowLeft") {
+    else if (evento.key == "ArrowLeft") {
         if (posicaoY > 0) {
             let novaPosicao = document.querySelector("#bloco" + posicaoX + (posicaoY - 1));
             if (novaPosicao.classList.contains("asfalto")) {
@@ -297,7 +316,7 @@ function processaTecla(event) {
                     novaPosicao.classList.contains("amarelo");
                 if (temVeiculo) {
                     atual.classList.remove(...classesSapo);
-                    spawnCaveira(posicaoX, posicaoY - 1);
+                    criarCaveira(posicaoX, posicaoY - 1);
                     posicaoY -= 1;
                     removeVida();
                 } else {
@@ -318,7 +337,7 @@ function processaTecla(event) {
                     posicaoY -= 1;
                 } else {
                     atual.classList.remove(...classesSapo);
-                    spawnCaveira(posicaoX, posicaoY - 1);
+                    criarCaveira(posicaoX, posicaoY - 1);
                     posicaoY -= 1;
                     removeVida();
                 }
@@ -342,8 +361,9 @@ function inicializaJogo() {
 
     recarregaPagina();
 
-    setDefaults();
-    criaGrid();
+    configurarPadroes();
+    criarGrade();
+    criarObjetivos();
     criarAsfalto();
     criarRio();
     gerenciarRio('all'); // Desenha troncos e tartarugas iniciais sem mover
@@ -355,75 +375,75 @@ function inicializaJogo() {
     atualizaVidas();
 
     // Inicia o loop do jogo
-    requestAnimationFrame(update);
+    requestAnimationFrame(atualizar);
 }
 
-function update(time = 0) {
-    const deltaTime = time - lastTime;
-    lastTime = time;
+function atualizar(tempo = 0) {
+    const tempoDecorrido = tempo - ultimoTempo;
+    ultimoTempo = tempo;
 
-    dropCounter += deltaTime;
+    contadorCronometro += tempoDecorrido;
 
-    if (dropCounter > dropInterval) {
+    if (contadorCronometro > intervaloMovimento) {
         movimentaCarros();
-        dropCounter = 0;
+        contadorCronometro = 0;
     }
 
-    logCounter += deltaTime;
+    contadorTroncos += tempoDecorrido;
 
     // Controle do mergulho
-    diveTimer += deltaTime;
-    if (diveTimer > diveInterval) {
-        isSubmerged = !isSubmerged;
-        diveTimer = 0;
+    temporizadorMergulho += tempoDecorrido;
+    if (temporizadorMergulho > intervaloMergulho) {
+        estaSubmerso = !estaSubmerso;
+        temporizadorMergulho = 0;
     }
 
-    if (logCounter > logInterval) {
+    if (contadorTroncos > intervaloTroncos) {
         gerenciarRio('troncos');
-        logCounter = 0;
+        contadorTroncos = 0;
     }
 
-    turtleCounter += deltaTime;
-    if (turtleCounter > turtleInterval) {
+    contadorTartarugas += tempoDecorrido;
+    if (contadorTartarugas > intervaloTartarugas) {
         gerenciarRio('tartarugas');
-        turtleCounter = 0;
+        contadorTartarugas = 0;
     }
 
-    fastLogCounter += deltaTime;
-    if (fastLogCounter > fastLogInterval) {
-        gerenciarRio('fastLogs');
-        fastLogCounter = 0;
+    contadorTroncosRapidos += tempoDecorrido;
+    if (contadorTroncosRapidos > intervaloTroncosRapidos) {
+        gerenciarRio('troncosRapidos');
+        contadorTroncosRapidos = 0;
     }
 
-    requestAnimationFrame(update);
+    requestAnimationFrame(atualizar);
 }
 
 // Cria o asfalto.
 function criarAsfalto() {
-    asfalto.forEach((faixa, cont_faixa) => {
-        for (let i = 0; i < gridSizeX; i++) {
-            let elem = document.querySelector("#bloco" + faixa + i);
-            elem.classList.remove("cinza");
-            elem.classList.add("asfalto");
+    asfalto.forEach((faixa, contFaixa) => {
+        for (let i = 0; i < tamanhoGradeX; i++) {
+            let elemento = document.querySelector("#bloco" + faixa + i);
+            elemento.classList.remove("cinza");
+            elemento.classList.add("asfalto");
 
             // Verifica se este bloco deve ser ocupado por um veículo
-            let isHead = (carros[cont_faixa] == i);
-            let isTail = (cont_faixa == 1 && (carros[cont_faixa] + 1) % gridSizeY == i);
+            let ehCabeca = (carros[contFaixa] == i);
+            let ehCauda = (contFaixa == 1 && (carros[contFaixa] + 1) % tamanhoGradeY == i);
 
-            if (isHead) {
-                if (cont_faixa == 3) {
-                    elem.classList.add("carro");
-                } else if (cont_faixa == 2) {
-                    elem.classList.add("carro2");
-                } else if (cont_faixa == 1) {
-                    elem.classList.add("caminhao-frente");
-                } else if (cont_faixa == 0) {
-                    elem.classList.add("trator");
+            if (ehCabeca) {
+                if (contFaixa == 3) {
+                    elemento.classList.add("carro");
+                } else if (contFaixa == 2) {
+                    elemento.classList.add("carro2");
+                } else if (contFaixa == 1) {
+                    elemento.classList.add("caminhao-frente");
+                } else if (contFaixa == 0) {
+                    elemento.classList.add("trator");
                 } else {
-                    elem.classList.add("amarelo");
+                    elemento.classList.add("amarelo");
                 }
-            } else if (isTail) {
-                elem.classList.add("caminhao-tras");
+            } else if (ehCauda) {
+                elemento.classList.add("caminhao-tras");
             }
         }
     });
@@ -433,33 +453,102 @@ function criarAsfalto() {
 // Cria o rio.
 function criarRio() {
     rio.forEach((faixa) => {
-        for (let i = 0; i < gridSizeX; i++) {
-            let elem = document.querySelector("#bloco" + faixa + i);
-            elem.classList.remove("cinza");
-            elem.classList.add("rio");
+        for (let i = 0; i < tamanhoGradeX; i++) {
+            let elemento = document.querySelector("#bloco" + faixa + i);
+            elemento.classList.remove("cinza");
+            elemento.classList.add("rio");
         }
     });
 }
 
+function criarObjetivos() {
+    for (let i = 0; i < tamanhoGradeY; i++) {
+        let elemento = document.querySelector("#bloco0" + i);
+        elemento.classList.remove("cinza", "folha", "folha-ocupada", "grama-vitoria");
+        if (vitoriaNasFolhas.includes(i)) {
+            if (folhasOcupadas.includes(i)) {
+                elemento.classList.add("folha-ocupada");
+            } else {
+                elemento.classList.add("folha");
+            }
+        } else {
+            elemento.classList.add("grama-vitoria");
+        }
+    }
+}
+
+function ganhouJogo(bloco, indiceY) {
+    bloqueado = true;
+    bloco.classList.add("vitoria");
+    folhasOcupadas.push(indiceY);
+
+    setTimeout(() => {
+        bloco.classList.remove("vitoria");
+        criarObjetivos(); // Atualiza para mostrar a folha ocupada
+
+        if (folhasOcupadas.length === vitoriaNasFolhas.length) {
+            mostrarMensagem("Você Venceu!", "vitoria");
+        } else {
+            // Volta para o início para pegar a próxima folha
+            const classesSapo = ["jogador", "jogador-baixo", "jogador-esquerda", "jogador-direita"];
+            bloco.classList.remove(...classesSapo);
+            renascer();
+        }
+    }, 500);
+}
+
+function mostrarMensagem(titulo, tipo) {
+    const ambiente = document.querySelector(".ambiente");
+
+    // Limpa o grid do jogo e muda o layout para tela de mensagem
+    ambiente.innerHTML = "";
+    ambiente.classList.add("fim-de-jogo");
+
+    // Define o texto informativo
+    let texto = "";
+    if (tipo === "vitoria") {
+        ambiente.classList.add("vitoria-caixa");
+        texto = "Parabéns! Você chegou ao outro lado do rio!";
+    } else {
+        ambiente.classList.add("derrota-caixa");
+        texto = "Você ficou sem vidas. Tente novamente!";
+    }
+
+    // Injeta a estrutura da mensagem
+    ambiente.innerHTML = `
+        <div id="mensagem-caixa">
+            <h1 id="mensagem-titulo">${titulo}</h1>
+            <p id="mensagem-texto">${texto}</p>
+            <button id="botao-reiniciar" onclick="reiniciaJogo()">Jogar Novamente</button>
+        </div>
+    `;
+
+    bloqueado = true; // Garante que o jogo pare
+}
+
+function reiniciaJogo() {
+    window.location.reload();
+}
+
 // Movimenta e desenha os troncos E tartarugas
 function gerenciarRio(modo = 'all') {
-    rio.forEach((faixa, index) => {
+    rio.forEach((faixa, indice) => {
         // Determina se deve processar esta faixa específica
         let deveProcessar = (modo === 'all') ||
-            (modo === 'troncos' && index === 2) ||
-            (modo === 'tartarugas' && index === 1) ||
-            (modo === 'fastLogs' && index === 0);
+            (modo === 'troncos' && indice === 2) ||
+            (modo === 'tartarugas' && indice === 1) ||
+            (modo === 'troncosRapidos' && indice === 0);
 
         if (!deveProcessar) return;
 
         // --- 1. LIMPEZA ---
-        if (index === 0 || index === 2) { // TRONCOS
-            troncos[index].forEach(posY => {
+        if (indice === 0 || indice === 2) { // TRONCOS
+            troncos[indice].forEach(posY => {
                 let bloco = document.querySelector("#bloco" + faixa + posY);
                 if (bloco) bloco.classList.remove("tronco", "tronco-esq", "tronco-dir");
             });
-        } else if (index === 1) { // TARTARUGAS
-            for (let y = 0; y < gridSizeY; y++) {
+        } else if (indice === 1) { // TARTARUGAS
+            for (let y = 0; y < tamanhoGradeY; y++) {
                 let bloco = document.querySelector("#bloco" + faixa + y);
                 if (bloco) bloco.classList.remove("tartaruga");
             }
@@ -468,43 +557,43 @@ function gerenciarRio(modo = 'all') {
         // --- 2. MOVIMENTO E LÓGICA ---
         if (modo !== 'all') {
             // == TRONCOS (Index 0 e 2) ==
-            if (index === 0 || index === 2) {
-                let sapoNoTroncoIndex = troncos[index].indexOf(posicaoY);
-                let sapoNestaFaixa = (posicaoX === faixa);
+            if (indice === 0 || indice === 2) {
+                let sapoNoTroncoIndice = troncos[indice].indexOf(posicaoY);
+                let sapoCestaFaixa = (posicaoX === faixa);
 
-                troncos[index] = troncos[index].map(y => {
+                troncos[indice] = troncos[indice].map(y => {
                     let novoY = y - 1;
-                    if (novoY < 0) novoY = gridSizeY - 1;
+                    if (novoY < 0) novoY = tamanhoGradeY - 1;
                     return novoY;
                 });
 
-                if (sapoNestaFaixa && sapoNoTroncoIndex !== -1) {
-                    moverSapoComRio(posicaoX, posicaoY);
+                if (sapoCestaFaixa && sapoNoTroncoIndice !== -1) {
+                    moverSapoComRio(posicaoX, posicaoY, -1);
                 }
             }
 
             // == TARTARUGAS (Index 1) ==
-            if (index === 1) {
-                let sapoNestaFaixa = (posicaoX === faixa);
+            if (indice === 1) {
+                let sapoCestaFaixa = (posicaoX === faixa);
                 let sapoEmTartaruga = tartarugas.find(t => t.y === posicaoY);
 
                 tartarugas.forEach(t => {
-                    t.y -= 1;
-                    if (t.y < 0) t.y = gridSizeY - 1;
+                    t.y += 1;
+                    if (t.y >= tamanhoGradeY) t.y = 0;
                 });
 
-                if (sapoNestaFaixa && sapoEmTartaruga) {
-                    moverSapoComRio(posicaoX, posicaoY);
+                if (sapoCestaFaixa && sapoEmTartaruga) {
+                    moverSapoComRio(posicaoX, posicaoY, 1);
                 }
             }
         }
 
         // --- 3. RENDERIZAÇÃO ---
-        if (index === 0 || index === 2) {
-            troncos[index].forEach(posY => {
+        if (indice === 0 || indice === 2) {
+            troncos[indice].forEach(posY => {
                 let bloco = document.querySelector("#bloco" + faixa + posY);
-                let temDir = troncos[index].includes((posY + 1) % gridSizeY);
-                let temEsq = troncos[index].includes((posY - 1 + gridSizeY) % gridSizeY);
+                let temDir = troncos[indice].includes((posY + 1) % tamanhoGradeY);
+                let temEsq = troncos[indice].includes((posY - 1 + tamanhoGradeY) % tamanhoGradeY);
 
                 if (temDir && !temEsq) {
                     bloco.classList.add("tronco-esq");
@@ -516,12 +605,12 @@ function gerenciarRio(modo = 'all') {
             });
         }
 
-        if (index === 1) {
+        if (indice === 1) {
             tartarugas.forEach(t => {
-                let visible = true;
-                if (t.type === 'diving' && isSubmerged) visible = false;
+                let visivel = true;
+                if (t.tipo === 'mergulho' && estaSubmerso) visivel = false;
 
-                if (visible) {
+                if (visivel) {
                     let bloco = document.querySelector("#bloco" + faixa + t.y);
                     if (bloco) bloco.classList.add("tartaruga");
                 }
@@ -532,18 +621,18 @@ function gerenciarRio(modo = 'all') {
     // --- 4. SEGURANÇA GERAL PÓS-MOVIMENTO ---
     if (!bloqueado && modo !== 'all') {
         let blocoSapo = document.querySelector("#bloco" + posicaoX + posicaoY);
-        let safe = blocoSapo.classList.contains("tronco") ||
+        let estaSeguro = blocoSapo.classList.contains("tronco") ||
             blocoSapo.classList.contains("tronco-esq") ||
             blocoSapo.classList.contains("tronco-dir") ||
             blocoSapo.classList.contains("tartaruga");
 
-        if (blocoSapo.classList.contains("rio") && !safe) {
+        if (blocoSapo.classList.contains("rio") && !estaSeguro) {
             const classesSapo = ["jogador", "jogador-baixo", "jogador-esquerda", "jogador-direita"];
             blocoSapo.classList.remove(...classesSapo);
 
-            let skullX = posicaoX - 1;
-            if (skullX < 0) skullX = posicaoX + 1;
-            let blocoCaveira = document.querySelector("#bloco" + skullX + posicaoY);
+            let caveiraX = posicaoX - 1;
+            if (caveiraX < 0) caveiraX = posicaoX + 1;
+            let blocoCaveira = document.querySelector("#bloco" + caveiraX + posicaoY);
             if (blocoCaveira) blocoCaveira.classList.add("caveira");
 
             removeVida();
@@ -552,7 +641,7 @@ function gerenciarRio(modo = 'all') {
 }
 
 // Helper para mover o sapo junto com o fluxo do rio
-function moverSapoComRio(x, y) {
+function moverSapoComRio(x, y, direcaoFluxo) {
     let blocoAntigoSapo = document.querySelector("#bloco" + x + y);
     const classesSapo = ["jogador", "jogador-baixo", "jogador-esquerda", "jogador-direita"];
     let classeAtual = "";
@@ -561,9 +650,9 @@ function moverSapoComRio(x, y) {
     });
     blocoAntigoSapo.classList.remove(...classesSapo);
 
-    posicaoY -= 1; // Acompanha movimento para a esquerda
+    posicaoY += direcaoFluxo; // Acompanha movimento do rio
 
-    if (posicaoY < 0) {
+    if (posicaoY < 0 || posicaoY >= tamanhoGradeY) {
         removeVida();
         return;
     }
@@ -589,50 +678,50 @@ function recarregaPagina() {
 }
 
 function movimentaCarros() {
-    asfalto.forEach((faixa, index) => {
-        let posCabeca = carros[index];
-        let posCauda = (posCabeca + 1) % gridSizeY;
+    asfalto.forEach((faixa, indice) => {
+        let posCabeca = carros[indice];
+        let posCauda = (posCabeca + 1) % tamanhoGradeY;
 
         // Limpa classes de veículo dos blocos atuais (Mantém asfalto!)
         let blocoCabeca = document.querySelector("#bloco" + faixa + posCabeca);
         blocoCabeca.classList.remove("amarelo", "carro", "carro2", "caminhao-frente", "trator");
 
-        if (index == 1) {
+        if (indice == 1) {
             let blocoCauda = document.querySelector("#bloco" + faixa + posCauda);
             blocoCauda.classList.remove("caminhao-tras");
         }
 
         // Calcula nova posição
-        let novaPos;
-        if (direcao[index] == 1) {
-            novaPos = (carros[index] + 1) % gridSizeY;
+        let novaPosicao;
+        if (direcao[indice] == 1) {
+            novaPosicao = (carros[indice] + 1) % tamanhoGradeY;
             // Se for caminhão (2 blocos), pula o estado de split (H=9, T=0)
-            if (index == 1 && novaPos == gridSizeY - 1) {
-                novaPos = 0;
+            if (indice == 1 && novaPosicao == tamanhoGradeY - 1) {
+                novaPosicao = 0;
             }
         } else {
-            novaPos = (carros[index] - 1 + gridSizeY) % gridSizeY;
+            novaPosicao = (carros[indice] - 1 + tamanhoGradeY) % tamanhoGradeY;
             // Se for caminhão (2 blocos), pula o estado de split (H=9, T=0)
-            if (index == 1 && novaPos == gridSizeY - 1) {
-                novaPos = gridSizeY - 2;
+            if (indice == 1 && novaPosicao == tamanhoGradeY - 1) {
+                novaPosicao = tamanhoGradeY - 2;
             }
         }
-        carros[index] = novaPos;
+        carros[indice] = novaPosicao;
 
         // Aplica classes de veículo nas novas posições
-        let novaCabeca = carros[index];
-        let novaCauda = (novaCabeca + 1) % gridSizeY;
+        let novaCabeca = carros[indice];
+        let novaCauda = (novaCabeca + 1) % tamanhoGradeY;
         let blocoNovoCabeca = document.querySelector("#bloco" + faixa + novaCabeca);
 
-        if (index == 3) {
+        if (indice == 3) {
             blocoNovoCabeca.classList.add("carro");
-        } else if (index == 2) {
+        } else if (indice == 2) {
             blocoNovoCabeca.classList.add("carro2");
-        } else if (index == 1) {
+        } else if (indice == 1) {
             blocoNovoCabeca.classList.add("caminhao-frente");
             let blocoNovoCauda = document.querySelector("#bloco" + faixa + novaCauda);
             blocoNovoCauda.classList.add("caminhao-tras");
-        } else if (index == 0) {
+        } else if (indice == 0) {
             blocoNovoCabeca.classList.add("trator");
         } else {
             blocoNovoCabeca.classList.add("amarelo");

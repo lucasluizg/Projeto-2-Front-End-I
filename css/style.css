@@ -145,6 +145,75 @@
     color: lightgray;
 }
 
+.folha {
+    background: radial-gradient(circle, #001a00 40%, #000000 100%);
+    border: 2px solid #004400;
+    box-shadow: inset 0 0 10px rgba(0, 255, 0, 0.2);
+    position: relative;
+    border-radius: 4px;
+}
+
+/* Pequeno detalhe de planta no fundo do buraco */
+.folha::before {
+    content: "✿";
+    color: rgba(0, 255, 0, 0.3);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 20px;
+}
+
+.folha-ocupada {
+    background: radial-gradient(circle, #003300 40%, #000000 100%);
+    border: 2px solid #00ff00;
+    position: relative;
+    border-radius: 4px;
+}
+
+.folha-ocupada::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image: url(../images/sapo.png);
+    background-size: 70%;
+    background-repeat: no-repeat;
+    background-position: center;
+}
+
+.grama-vitoria {
+    background-color: #008800;
+    background-image:
+        radial-gradient(circle at 10% 20%, #00aa00 2px, transparent 2px),
+        radial-gradient(circle at 90% 80%, #00aa00 3px, transparent 3px),
+        radial-gradient(circle at 50% 50%, #006600 5px, transparent 5px);
+    box-shadow: inset 0 2px 5px rgba(255, 255, 255, 0.2);
+    border: 1px solid #004400;
+    border-radius: 2px;
+}
+
+.vitoria {
+    background-color: #ffd700 !important;
+    box-shadow: 0 0 20px #fff, 0 0 40px #ffd700;
+    animation: pulse 0.5s infinite alternate;
+    z-index: 5;
+}
+
+@keyframes pulse {
+    from {
+        transform: scale(1);
+        box-shadow: 0 0 10px #ffd700;
+    }
+
+    to {
+        transform: scale(1.05);
+        box-shadow: 0 0 30px #ffd700;
+    }
+}
+
 .vermelho {
     background-color: red;
     border: 1px solid transparent;
@@ -177,4 +246,81 @@
 
 .right {
     border-right: 1px solid red;
+}
+
+/* In-Game Messages Styling (Matches Login Screen) */
+.ambiente.fim-de-jogo {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background-color: #1e3c72;
+    /* Dark blue from login */
+    border: 3px solid #00ff00;
+    /* Neon green from login */
+    width: 520px;
+    height: 520px;
+    box-sizing: border-box;
+    animation: fadeIn 0.5s ease;
+}
+
+#mensagem-caixa {
+    text-align: center;
+    padding: 20px;
+}
+
+#mensagem-titulo {
+    font-family: Arial, sans-serif;
+    font-size: 3em;
+    margin-bottom: 30px;
+    text-transform: uppercase;
+    color: #00ff00;
+}
+
+#mensagem-texto {
+    color: white;
+    font-size: 1.2em;
+    margin-bottom: 40px;
+    font-family: Arial, sans-serif;
+}
+
+#botao-reiniciar {
+    background-color: #00ff00;
+    color: #1e3c72;
+    padding: 15px 30px;
+    border: none;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: background-color 0.2s;
+}
+
+#botao-reiniciar:hover {
+    background-color: #00cc00;
+}
+
+#botao-reiniciar:active {
+    background-color: #009900;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+/* Temas específicos se preciso.*/
+.ambiente.vitoria-caixa #mensagem-titulo {
+    text-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+}
+
+.ambiente.derrota-caixa #mensagem-titulo {
+    color: #ff4c4c;
+    /* deixa vermelho caso derrotado.*/
+    text-shadow: 0 0 10px rgba(255, 76, 76, 0.5);
 }
