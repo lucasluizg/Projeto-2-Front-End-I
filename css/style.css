@@ -6,6 +6,7 @@
     position: relative;
 }
 
+/*Painel de estatísticas*/
 #painel-stats {
     position: absolute;
     bottom: 0;
@@ -27,6 +28,7 @@
     text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
 }
 
+/*blocos*/
 .bloco {
     width: 50px;
     height: 50px;
@@ -36,6 +38,7 @@
     background-size: 100% 100%;
 }
 
+/*Imagem da caveira.*/
 .caveira {
     background-image: url(../images/caveira.png);
     background-size: contain;
@@ -44,17 +47,20 @@
     z-index: 10;
 }
 
+/*Imagem do tronco*/
 .tronco {
     background-image: url(../images/tronco.png);
     background-size: 100% 100%;
 }
 
+/*Imagem da tartaruga*/
 .tartaruga {
     background-image: url(../images/tartaruga.png);
     background-size: 100% 100%;
     background-repeat: no-repeat;
 }
 
+/*Imagem do tronco esquerda*/
 .tronco-esq {
     background-image: url(../images/tronco.png) !important;
     background-size: 200% 100% !important;
@@ -64,6 +70,7 @@
     width: 51px !important;
 }
 
+/*Imagem do tronco direita*/
 .tronco-dir {
     background-image: url(../images/tronco.png) !important;
     background-size: 200% 100% !important;
@@ -73,6 +80,7 @@
     width: 51px !important;
 }
 
+/*Imagem do rio*/
 .rio {
     background-color: blue;
     width: 50px;
@@ -126,30 +134,36 @@
     transform: rotate(90deg);
 }
 
+/*Imagem do carro*/
 .carro {
     background-image: url(../images/carro.png);
 }
 
+/*Imagem do carro 2*/
 .carro2 {
     background-image: url(../images/carro2.png);
 }
 
+/*Imagem do caminhão de frente.*/
 .caminhao-frente {
     background-image: url(../images/caminhao.png);
     background-size: 200% 100%;
     background-position: left;
 }
 
+/*Imagem do caminhão de trás.*/
 .caminhao-tras {
     background-image: url(../images/caminhao.png);
     background-size: 200% 100%;
     background-position: right;
 }
 
+/*Imagem do trator*/
 .trator {
     background-image: url(../images/trator.png);
 }
 
+/*Imagem do asfalto*/
 .asfalto {
     background-color: black;
     color: white;
@@ -276,16 +290,14 @@
     border-right: 1px solid red;
 }
 
-/* In-Game Messages Styling (Matches Login Screen) */
+/*Mensagem de fim de jogo*/
 .ambiente.fim-de-jogo {
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
     background-color: #1e3c72;
-    /* Dark blue from login */
     border: 3px solid #00ff00;
-    /* Neon green from login */
     width: 520px;
     height: 520px;
     box-sizing: border-box;
