@@ -104,6 +104,16 @@ function criarGrade() {
             div.classList.add("cinza");
             div.id = "bloco" + i + j;
 
+            if (i === 9) {
+                div.classList.remove("cinza");
+                div.classList.add("grama-inicio");
+            }
+
+            if (i === 4) {
+                div.classList.remove("cinza");
+                div.classList.add("calcada-meio");
+            }
+
             if (j == 0) {
                 div.classList.add("left");
             }
@@ -279,27 +289,22 @@ function processaTecla(evento) {
                 }
             }
             else {
-                atual.classList.remove(...classesSapo);
-                novaPosicao.classList.add("jogador");
-                posicaoX -= 1;
-
-                // Verifica se chegou em uma folha (Posição de vitória)
-                if (posicaoX === 0) {
+                if (posicaoX === 1) {
                     if (novaPosicao.classList.contains("folha")) {
+                        atual.classList.remove(...classesSapo);
+                        novaPosicao.classList.add("jogador");
+                        posicaoX -= 1;
                         ganhouJogo(novaPosicao, posicaoY);
-                    } else if (novaPosicao.classList.contains("folha-ocupada")) {
-                        // Se pular em folha já ocupada, morre
-                        atual.classList.remove(...classesSapo);
-                        let blocoCaveira = document.querySelector("#bloco" + (posicaoX + 1) + posicaoY);
-                        if (blocoCaveira) blocoCaveira.classList.add("caveira");
-                        removeVida();
                     } else {
-                        // Se cair na grama da vitória, ele morre
+                        // Se cair nos arbustos ou folha ocupada, morre na linha 1
                         atual.classList.remove(...classesSapo);
-                        let blocoCaveira = document.querySelector("#bloco" + (posicaoX + 1) + posicaoY);
-                        if (blocoCaveira) blocoCaveira.classList.add("caveira");
+                        atual.classList.add("caveira");
                         removeVida();
                     }
+                } else {
+                    atual.classList.remove(...classesSapo);
+                    novaPosicao.classList.add("jogador");
+                    posicaoX -= 1;
                 }
             }
         }
@@ -313,6 +318,7 @@ function processaTecla(evento) {
                     novaPosicao.classList.contains("carro2") ||
                     novaPosicao.classList.contains("caminhao-frente") ||
                     novaPosicao.classList.contains("caminhao-tras") ||
+                    novaPosicao.classList.contains("trator") ||
                     novaPosicao.classList.contains("amarelo");
                 if (temVeiculo) {
                     atual.classList.remove(...classesSapo);
@@ -355,6 +361,13 @@ function processaTecla(evento) {
 function atualizaVidas() {
     let spanVidas = document.querySelector("#vidas");
     spanVidas.innerText = vidas;
+
+    // Atualiza nome do jogador se existir no localStorage
+    let nome = localStorage.getItem('nomeJogador');
+    if (nome) {
+        let divNome = document.querySelector("#nome-jogador");
+        if (divNome) divNome.innerText = nome;
+    }
 }
 
 function inicializaJogo() {
